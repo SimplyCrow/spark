@@ -39,58 +39,24 @@ EFI_STATUS efi_main(EFI_HANDLE image, EFI_SYSTEM_TABLE *systab)
 
         uw(ST->ConIn->Reset, 2, ST->ConIn, FALSE);
 
-        uefi_set_best_environment();
+        if(!uefi_set_best_environment()) {
+                Print(u"*** COULD NOT SET BEST ENVIRONMENT ***\n");
+        }
 
         uefi_dump_graphic_modes();
         uefi_dump_console_modes();
 
-        UINTN map_key;
-        UINTN  desc_count = 0;
-        UINTN  desc_size = 0;
-        UINT32 desc_version = 0;
-        UINT8 *descs =
-                (UINT8*)LibMemoryMap(&desc_count, &map_key, &desc_size, &desc_version);
-
-        CHAR16 *TYPE_NAMES[] = {
-                u"EfiReservedMemoryType", u"EfiLoaderCode", u"EfiLoaderData",
-                u"EfiBootServicesCode", u"EfiBootServicesData", u"EfiRuntimeServicesCode",
-                u"EfiRuntimeServicesData", u"EfiConventionalMemory", u"EfiUnusableMemory",
-                u"EfiACPIReclaimMemory", u"EfiACPIMemoryNVS", u"EfiMemoryMappedIO",
-                u"EfiMemoryMappedIOPortSpace", u"EfiPalCode", u"EfiPersistentMemory",
-                u"EfiUnacceptedMemoryType", u"OUT OF BOUNDS"
-        };
-
-        UINT64 TYPE_AMOUNTS[EfiMaxMemoryType] = {0};
-
-        Print(u"Type                          Size             Attributes\n");
-        Print(u"============================= ================ ================\n");
-        for(size_t i = 0; i < desc_count * desc_size; i += desc_size) {
-                EFI_MEMORY_DESCRIPTOR *desc = (EFI_MEMORY_DESCRIPTOR*)&(descs[i]);
-                if(desc->Type >= EfiMaxMemoryType) {
-                        Print(u"Type >=EfiMaxMemoryType: %u >= %u\n", desc->Type, EfiMaxMemoryType);
-                        uefi_wait_for_input();
-                        return EFI_LOAD_ERROR;
-                }
-
-                TYPE_AMOUNTS[desc->Type] += desc->NumberOfPages * 4096;
-                Print(u"%.-29s %.-16lx %.lx\n",
-                                TYPE_NAMES[desc->Type],
-                                desc->NumberOfPages * 4096,
-                                desc->Attribute);
+        struct uefi_memory_map_t map;
+        if(uefi_sanitized_memory_map(&map)) {
+                uefi_dump_memory_map(map);
+                uefi_dump_conventional_memory(map);
+                uefi_dump_overlaps(map);
+                uefi_wait_for_input();
+        } else {
+                Print(u"Could not get memory map\n");
+                uefi_wait_for_input();
+                return EFI_ABORTED;
         }
-
-        Print(u"\n");
-        Print(u"Type                          Size            \n");
-        Print(u"============================= ================\n");
-
-        for(size_t i = 0; i < EfiMaxMemoryType; ++i)
-        {
-                Print(u"%.-29s %.-16lx\n",
-                                TYPE_NAMES[i],
-                                TYPE_AMOUNTS[i]);
-        }
-
-        Print(u"\n");
 
         struct file_t file;
         if(!load_file(u"\\EFI\\BOOT\\MAIN.ELF", &file)) {
