@@ -1,0 +1,7 @@
+build/
+*.elf
+*.so
+*.efi
+*.log
+*.o
+*.d
