@@ -13,7 +13,7 @@ GNUEFI_LDFLAGS    := -shared -Bsymbolic -L$(GNUEFI_LIB_DIR) -L$(GNUEFI_GNUEFI_DI
 CFLAGS := -I$(EFI_INCLUDE_DIR) -MMD -MP $(GNUEFI_CFLAGS)
 LDFLAGS := --no-undefined $(GNUEFI_LDFLAGS)
 
-SRCS := src/main.c
+SRCS := src/main.c src/paging.c src/file.c src/elf_loader.c src/uefi_environment.c
 OBJS := $(patsubst %.c,%.o,$(SRCS))
 DEPS := $(patsubst %.c,%.d,$(SRCS))
 
