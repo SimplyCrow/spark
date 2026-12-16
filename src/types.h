@@ -24,6 +24,7 @@ typedef CHAR16 char16;
 
 #define BITMASK(n) ((1ULL << (n)) - 1ULL)
 #define BITTEST(v, b) (((v) & (b)) != 0)
+#define PTR_ALIGNED_TO_POWER(p, n) (((u64)(p) & ~BITMASK(n)) == (u64)(p))
 
 extern EFI_HANDLE GLOBAL_IMAGE_HANDLE;
 

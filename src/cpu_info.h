@@ -4,9 +4,13 @@
 
 #include "types.h"
 
-struct cpu_info_t {
-        u32 physaddrmax;
-        u32 linaddrmax;
-};
+char *cpu_info_vendor_string();
+char *cpu_info_processor_name_string();
+u8    cpu_info_physaddrmax();
+u8    cpu_info_linaddrmax();
+bool  cpu_info_1gb_page();
+
+void cpu_info_init();
+void cpu_info_dump();
 
 #endif // CPU_INFO_H

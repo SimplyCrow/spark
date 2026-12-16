@@ -36,8 +36,8 @@ EFI_STATUS efi_main(EFI_HANDLE image, EFI_SYSTEM_TABLE *systab)
 {
         InitializeLib(image, systab);
         GLOBAL_IMAGE_HANDLE = image;
-
         uw(ST->ConIn->Reset, 2, ST->ConIn, FALSE);
+        cpu_info_init();
 
         if(!uefi_set_best_environment()) {
                 Print(u"*** COULD NOT SET BEST ENVIRONMENT ***\n");
@@ -51,7 +51,6 @@ EFI_STATUS efi_main(EFI_HANDLE image, EFI_SYSTEM_TABLE *systab)
                 uefi_dump_memory_map(map);
                 uefi_dump_conventional_memory(map);
                 uefi_dump_overlaps(map);
-                uefi_wait_for_input();
         } else {
                 Print(u"Could not get memory map\n");
                 uefi_wait_for_input();
@@ -75,35 +74,17 @@ EFI_STATUS efi_main(EFI_HANDLE image, EFI_SYSTEM_TABLE *systab)
         Print(u"CR4 := 0x%lx\n", cr4);
         Print(u"IA32_EFER := 0x%lx\n", efer);
 
+        cpu_info_dump();
 
-        uint32_t eax, ebx, ecx, edx;
-        cpuid(0x00, &eax, &ebx, &ecx, &edx);
-        Print(u"(CPUID) Max leaf: %u\n", eax);
+        struct page_table_t pt = page_table_create();
+        page_table_dump(pt.plm4, PG_PLM4);
+        page_table_map_new_pages(&pt, (void*)0x400000 - 128 * 0x1000, 2 + 128);
+        page_table_address_trace(pt.plm4, (void*)0x401000);
 
-        cpuid(0x80000000, &eax, &ebx, &ecx, &edx);
-        Print(u"(CPUID) Max extended leaf: 0x%x\n", eax);
+        uefi_wait_for_input();
 
-        char cpu_vendor[13];
-        cpu_vendor[12] = '\0';
-        cpuid(0x00, &eax, (uint32_t*)(cpu_vendor + 0), (uint32_t*)(cpu_vendor + 8), (uint32_t*)(cpu_vendor + 4));
-        Print(u"(CPUID) CPU vendor: %a\n", cpu_vendor);
-
-        cpuid(0x80000008, &eax, &ebx, &ecx, &edx);
-        uint32_t max_phys_addr = eax & 0xff;
-        uint32_t max_lin_addr  = (eax >> 8) & 0xff;
-
-        Print(u"(CPUID) MAXPHYSADDR: %u\n", max_phys_addr);
-        Print(u"(CPUID) MAXLINADDR:  %u\n", max_lin_addr);
-
-        struct cpu_info_t cpu;
-        cpu.physaddrmax = max_phys_addr;
-        cpu.linaddrmax = max_lin_addr;
-        uint64_t *plm4 = (uint64_t *)(cr3 & (BITMASK(cpu.physaddrmax - 12) << 12));
+        uint64_t *plm4 = (uint64_t *)(cr3 & (BITMASK(cpu_info_physaddrmax() - 12) << 12));
         Print(u"Page structure address: 0x%016lx\n", (uint64_t)plm4);
-
-        dump_page_table(plm4, PG_PLM4, cpu);
-        //dump_page_table((uint64_t*)(PG_GET_PHYSADDR(plm4[0], cpu.physaddrmax)), PG_PLM4, cpu);
-        //dump_page_table((uint64_t*)PG_GET_PHYSADDR(((uint64_t*)(PG_GET_PHYSADDR(plm4[0], cpu.physaddrmax)))[0], cpu.physaddrmax), PG_PLM4, cpu);
 
         uefi_wait_for_input();
 

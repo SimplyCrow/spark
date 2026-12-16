@@ -4,6 +4,15 @@
 
 #include "types.h"
 
+#define CPUID_MAX_AND_VENDOR (0x00)
+
+#define CPUID_EXT_MAX_VALUE       (0x80000000)
+#define CPUID_EXT_SIG_AND_FEATURE (0x80000001)
+#define CPUID_EXT_PROCESSOR_NAME0 (0x80000002)
+#define CPUID_EXT_PROCESSOR_NAME1 (0x80000003)
+#define CPUID_EXT_PROCESSOR_NAME2 (0x80000004)
+#define CPUID_EXT_INFORMATION2    (0x80000008)
+
 static inline void cpuid(u32 code, u32 *eax, u32 *ebx, u32 *ecx, u32 *edx);
 static inline u64  get_cr0(void);
 static inline void set_cr0(u64 value);
